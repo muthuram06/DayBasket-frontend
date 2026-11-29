@@ -32,16 +32,30 @@ export interface OrderResponse {
   deliveryAddress: string;
   createdAt: string;
   items: OrderItemResponse[];
+  razorpayOrderId?: string | null;
+  razorpayKeyId?: string | null;
+}
+
+export interface PaymentVerifyRequest {
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
 }
 
 export const createOrder = async (
   request: CreateOrderRequest
 ): Promise<OrderResponse> => {
+  const response = await api.post<OrderResponse>("/orders", request);
+  return response.data;
+};
+
+export const verifyPayment = async (
+  request: PaymentVerifyRequest
+): Promise<OrderResponse> => {
   const response = await api.post<OrderResponse>(
-    "/orders",
+    "/orders/verify-payment",
     request
   );
-
   return response.data;
 };
 
@@ -56,6 +70,5 @@ export const getOrderByNumber = async (
   const response = await api.get<OrderResponse>(
     `/orders/${encodeURIComponent(orderNumber)}`
   );
-
   return response.data;
 };
