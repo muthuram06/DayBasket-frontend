@@ -12,6 +12,8 @@ import Register from "./pages/Register";
 import Checkout from "./pages/Checkout";
 import MyAccount from "./pages/MyAccount";
 import MyOrders from "./pages/MyOrders";
+import Subscribe from "./pages/Subscribe";
+import Subscriptions from "./pages/Subscriptions";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -33,6 +35,8 @@ function App() {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/account" element={<MyAccount />} />
             <Route path="/my-orders" element={<MyOrders />} />
+            <Route path="/subscribe/:productId" element={<Subscribe />} />
+            <Route path="/my-subscriptions" element={<Subscriptions />} />
           </Route>
 
           <Route

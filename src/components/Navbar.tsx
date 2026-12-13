@@ -1,4 +1,3 @@
-
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   ShoppingBasket,
@@ -8,6 +7,7 @@ import {
   Search,
   Menu,
   X,
+  CalendarDays,
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
@@ -28,6 +28,7 @@ const Navbar = () => {
 
   const handleLogout = () => {
     logout();
+    setMenuOpen(false);
     navigate("/");
   };
 
@@ -58,6 +59,16 @@ const Navbar = () => {
           <NavLink to="/my-orders" className="text-sm font-medium text-gray-700 hover:text-green-700">
             My Orders
           </NavLink>
+
+          {isAuthenticated && (
+            <NavLink
+              to="/my-subscriptions"
+              className="flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-green-700"
+            >
+              <CalendarDays size={17} />
+              My Subscriptions
+            </NavLink>
+          )}
         </nav>
 
         <form
@@ -85,9 +96,12 @@ const Navbar = () => {
 
           {isAuthenticated ? (
             <>
-              <Link to="/account" className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <Link
+                to="/account"
+                className="flex items-center gap-2 text-sm font-medium text-gray-700"
+              >
                 <UserRound size={19} />
-                {user?.fullName.split(" ")[0]}
+                {user?.fullName?.split(" ")[0]}
               </Link>
               <button onClick={handleLogout} title="Logout">
                 <LogOut size={19} />
@@ -129,13 +143,24 @@ const Navbar = () => {
             <Link to="/products" onClick={() => setMenuOpen(false)}>Shop</Link>
             <Link to="/cart" onClick={() => setMenuOpen(false)}>Cart ({cartCount})</Link>
             <Link to="/my-orders" onClick={() => setMenuOpen(false)}>My Orders</Link>
-            <Link to="/account" onClick={() => setMenuOpen(false)}>My Account</Link>
+
+            {isAuthenticated && (
+              <>
+                <Link to="/account" onClick={() => setMenuOpen(false)}>
+                  My Account
+                </Link>
+                <Link to="/my-subscriptions" onClick={() => setMenuOpen(false)}>
+                  My Subscriptions
+                </Link>
+              </>
+            )}
+
             {isAuthenticated ? (
               <button onClick={handleLogout} className="text-left text-red-600">
                 Logout
               </button>
             ) : (
-              <Link to="/login">Login</Link>
+              <Link to="/login" onClick={() => setMenuOpen(false)}>Login</Link>
             )}
           </div>
         </div>
