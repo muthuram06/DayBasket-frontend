@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Link } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -19,7 +19,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
-    <div className="min-h-screen bg-[#fafcf9]">
+    <div className="min-h-screen bg-[#FFF9ED]">
       <Navbar />
 
       <main>
@@ -42,10 +42,16 @@ function App() {
           <Route
             path="*"
             element={
-              <div className="mx-auto max-w-7xl px-5 py-24 text-center">
-                <h1 className="text-3xl font-bold">
+              <div className="min-h-[60vh] bg-[#FFF9ED] px-5 py-24 text-center">
+                <h1 className="text-3xl font-bold text-[#1F2937]">
                   404 - Page Not Found
                 </h1>
+                <p className="mt-3 text-[#647067]">
+                  The page you're looking for doesn't exist.
+                </p>
+                <Link to="/" className="mt-6 inline-block text-[#166534]">
+                  Go Home
+                </Link>
               </div>
             }
           />

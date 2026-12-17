@@ -42,7 +42,6 @@ const categories = [
     image:
       "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=700&auto=format&fit=crop&q=85",
   },
-  
   {
     name: "Bath & Body",
     description: "Body wash, lotions and bath essentials",
@@ -98,26 +97,26 @@ const benefits = [
 
 const Home = () => {
   return (
-    <div className="overflow-hidden bg-white text-slate-900">
+    <div className="overflow-hidden bg-[#FFF9ED] text-[#1F2937]">
 
       {/* HERO SECTION */}
-      <section className="relative overflow-hidden bg-green-50">
+      <section className="relative overflow-hidden bg-[#FFF9ED]">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 md:grid-cols-2 md:py-24">
 
           <div className="relative z-10">
-            <span className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-white px-4 py-2 text-sm font-semibold text-green-800 shadow-sm">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#E8DCC4] bg-white px-4 py-2 text-sm font-semibold text-[#166534] shadow-sm">
               <Leaf size={16} />
               Freshness delivered to your doorstep
             </span>
 
-            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-[#1F2937] sm:text-5xl lg:text-6xl">
               Everyday Essentials,
-              <span className="block text-green-700">
+              <span className="block text-[#166534]">
                 Simplified.
               </span>
             </h1>
 
-            <p className="mt-6 max-w-xl text-base leading-8 text-slate-600 md:text-lg">
+            <p className="mt-6 max-w-xl text-base leading-8 text-[#647067] md:text-lg">
               Your everyday groceries, household essentials and
               daily needs — all in one convenient basket.
               Shop smarter with DayBasket.
@@ -126,7 +125,7 @@ const Home = () => {
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
                 to="/products"
-                className="inline-flex items-center gap-3 rounded-xl bg-green-700 px-7 py-4 font-semibold text-white shadow-lg shadow-green-700/20 transition hover:-translate-y-1 hover:bg-green-800"
+                className="inline-flex items-center gap-3 rounded-xl bg-[#166534] px-7 py-4 font-semibold text-white shadow-lg shadow-green-900/15 transition hover:-translate-y-1 hover:bg-[#14532D]"
               >
                 Explore Products
                 <ArrowRight size={19} />
@@ -134,29 +133,29 @@ const Home = () => {
 
               <Link
                 to="/subscriptions"
-                className="inline-flex items-center gap-3 rounded-xl border border-green-700 bg-white px-7 py-4 font-semibold text-green-800 transition hover:bg-green-50"
+                className="inline-flex items-center gap-3 rounded-xl border border-[#166534] bg-white px-7 py-4 font-semibold text-[#166534] transition hover:bg-[#F0F5E9]"
               >
                 <CalendarDays size={19} />
                 Explore Subscriptions
               </Link>
             </div>
 
-            <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-600">
+            <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm text-[#647067]">
               <span className="flex items-center gap-2">
-                <CheckCircle2 size={17} className="text-green-700" />
+                <CheckCircle2 size={17} className="text-[#166534]" />
                 Easy ordering
               </span>
               <span className="flex items-center gap-2">
-                <CheckCircle2 size={17} className="text-green-700" />
+                <CheckCircle2 size={17} className="text-[#166534]" />
                 Daily essentials
               </span>
             </div>
           </div>
 
           <div className="relative">
-            <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-green-200/60 blur-2xl" />
+            <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-[#F59E0B]/20 blur-2xl" />
 
-            <div className="relative overflow-hidden rounded-[2rem] shadow-2xl shadow-green-900/10">
+            <div className="relative overflow-hidden rounded-[2rem] border border-[#E8DCC4] shadow-2xl shadow-[#765C35]/15">
               <img
                 src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=1200&auto=format&fit=crop&q=90"
                 alt="Fresh vegetables and groceries"
@@ -165,19 +164,20 @@ const Home = () => {
 
               <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
 
-              <div className="absolute bottom-6 left-6 right-6 rounded-2xl border border-white/30 bg-white/90 p-5 shadow-lg backdrop-blur-md">
+              <div className="absolute bottom-6 left-6 right-6 rounded-2xl border border-white/40 bg-[#FFFDF7]/95 p-5 shadow-lg backdrop-blur-md">
                 <div className="flex items-center gap-4">
-                  <div className="rounded-xl bg-green-100 p-3 text-green-700">
+                  <div className="rounded-xl bg-[#E8F2DF] p-3 text-[#166534]">
                     <ShoppingBasket size={27} />
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900">
+                    <p className="font-bold text-[#1F2937]">
                       Your daily basket, sorted.
                     </p>
-                    <p className="mt-1 text-sm text-slate-600">
+                    <p className="mt-1 text-sm text-[#647067]">
                       Everything you need in one place.
                     </p>
                   </div>
+                  <div className="ml-auto hidden h-3 w-3 rounded-full bg-[#F59E0B] sm:block" />
                 </div>
               </div>
             </div>
@@ -191,20 +191,20 @@ const Home = () => {
 
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
-            <span className="text-sm font-bold uppercase tracking-widest text-green-700">
+            <span className="text-sm font-bold uppercase tracking-widest text-[#B7791F]">
               Explore DayBasket
             </span>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#1F2937] sm:text-4xl">
               Shop by Category
             </h2>
-            <p className="mt-3 text-slate-500">
+            <p className="mt-3 text-[#647067]">
               Find the essentials you need for every day.
             </p>
           </div>
 
           <Link
             to="/products"
-            className="inline-flex items-center gap-2 font-semibold text-green-700 hover:text-green-900"
+            className="inline-flex items-center gap-2 font-semibold text-[#166534] transition hover:text-[#B7791F]"
           >
             View all products
             <ArrowRight size={18} />
@@ -216,9 +216,9 @@ const Home = () => {
             <Link
               key={category.name}
               to="/products"
-              className="group overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition duration-300 hover:-translate-y-2 hover:shadow-xl"
+              className="group overflow-hidden rounded-2xl border border-[#EAE2D3] bg-white shadow-sm transition duration-300 hover:-translate-y-2 hover:border-[#D6B879] hover:shadow-xl"
             >
-              <div className="h-52 overflow-hidden">
+              <div className="h-52 overflow-hidden bg-[#F5F0E5]">
                 <img
                   src={category.image}
                   alt={category.name}
@@ -228,13 +228,13 @@ const Home = () => {
               </div>
 
               <div className="p-5">
-                <h3 className="text-lg font-bold text-slate-900">
+                <h3 className="text-lg font-bold text-[#1F2937]">
                   {category.name}
                 </h3>
-                <p className="mt-2 text-sm text-slate-500">
+                <p className="mt-2 text-sm text-[#647067]">
                   {category.description}
                 </p>
-                <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-green-700">
+                <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#166534] transition group-hover:text-[#B7791F]">
                   Explore
                   <ArrowRight size={16} />
                 </span>
@@ -245,23 +245,23 @@ const Home = () => {
       </section>
 
       {/* SUBSCRIPTION PROMOTION */}
-      <section className="bg-green-800">
+      <section className="bg-[#174C32]">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 text-white sm:px-8 md:grid-cols-2 md:py-20">
 
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-green-100">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-[#FDE7B0]">
               <CalendarDays size={17} />
               Make everyday shopping easier
             </span>
 
             <h2 className="mt-6 text-3xl font-extrabold leading-tight sm:text-4xl">
               Your daily essentials,
-              <span className="block text-green-200">
+              <span className="block text-[#F9C66B]">
                 on your schedule.
               </span>
             </h2>
 
-            <p className="mt-5 max-w-lg leading-8 text-green-100">
+            <p className="mt-5 max-w-lg leading-8 text-[#E2EBDD]">
               Set up recurring deliveries for your everyday needs.
               Manage quantities, pause or skip deliveries whenever
               your plans change.
@@ -269,7 +269,7 @@ const Home = () => {
 
             <Link
               to="/subscriptions"
-              className="mt-8 inline-flex items-center gap-3 rounded-xl bg-white px-7 py-4 font-bold text-green-800 transition hover:bg-green-50"
+              className="mt-8 inline-flex items-center gap-3 rounded-xl bg-[#F9C66B] px-7 py-4 font-bold text-[#243C2B] transition hover:bg-[#F5B942]"
             >
               Manage Subscriptions
               <ArrowRight size={19} />
@@ -286,13 +286,13 @@ const Home = () => {
               ].map((item) => (
                 <div
                   key={item.name}
-                  className="rounded-2xl bg-white p-5 text-slate-900"
+                  className="rounded-2xl border border-[#EAE2D3] bg-[#FFF9ED] p-5 text-[#1F2937]"
                 >
-                  <div className="mb-4 inline-flex rounded-xl bg-green-100 p-3 text-green-800">
+                  <div className="mb-4 inline-flex rounded-xl bg-[#F9E7BE] p-3 text-[#8A5A12]">
                     <PackageCheck size={23} />
                   </div>
                   <h3 className="font-bold">{item.name}</h3>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-[#647067]">
                     {item.detail}
                   </p>
                 </div>
@@ -307,13 +307,13 @@ const Home = () => {
       <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 md:py-20">
 
         <div className="text-center">
-          <span className="text-sm font-bold uppercase tracking-widest text-green-700">
+          <span className="text-sm font-bold uppercase tracking-widest text-[#B7791F]">
             Why DayBasket?
           </span>
-          <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
+          <h2 className="mt-3 text-3xl font-extrabold text-[#1F2937] sm:text-4xl">
             Shopping made simpler
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-slate-500">
+          <p className="mx-auto mt-4 max-w-xl text-[#647067]">
             A convenient way to take care of your everyday shopping.
           </p>
         </div>
@@ -322,17 +322,17 @@ const Home = () => {
           {benefits.map((item) => (
             <div
               key={item.title}
-              className="rounded-2xl border border-slate-100 bg-white p-8 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+              className="rounded-2xl border border-[#EAE2D3] bg-white p-8 shadow-sm transition hover:-translate-y-1 hover:border-[#D6B879] hover:shadow-lg"
             >
-              <div className="inline-flex rounded-2xl bg-green-100 p-4 text-green-800">
+              <div className="inline-flex rounded-2xl bg-[#E8F2DF] p-4 text-[#166534]">
                 <item.icon size={29} />
               </div>
 
-              <h3 className="mt-6 text-xl font-bold">
+              <h3 className="mt-6 text-xl font-bold text-[#1F2937]">
                 {item.title}
               </h3>
 
-              <p className="mt-3 leading-7 text-slate-500">
+              <p className="mt-3 leading-7 text-[#647067]">
                 {item.description}
               </p>
             </div>
@@ -342,17 +342,20 @@ const Home = () => {
 
       {/* FINAL CTA */}
       <section className="px-5 pb-16 sm:px-8">
-        <div className="mx-auto max-w-7xl rounded-3xl bg-green-50 px-6 py-12 text-center sm:px-12 md:py-16">
-          <h2 className="text-3xl font-extrabold sm:text-4xl">
+        <div className="mx-auto max-w-7xl rounded-3xl border border-[#E8DCC4] bg-[#F5EBD7] px-6 py-12 text-center sm:px-12 md:py-16">
+          <span className="inline-flex rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#8A5A12]">
+            Your everyday shopping starts here
+          </span>
+          <h2 className="mt-5 text-3xl font-extrabold text-[#1F2937] sm:text-4xl">
             Ready to fill your basket?
           </h2>
-          <p className="mx-auto mt-4 max-w-xl leading-7 text-slate-600">
+          <p className="mx-auto mt-4 max-w-xl leading-7 text-[#647067]">
             Explore everyday groceries and make shopping a little easier
             with DayBasket.
           </p>
           <Link
             to="/products"
-            className="mt-7 inline-flex items-center gap-3 rounded-xl bg-green-700 px-8 py-4 font-bold text-white transition hover:bg-green-800"
+            className="mt-7 inline-flex items-center gap-3 rounded-xl bg-[#166534] px-8 py-4 font-bold text-white transition hover:bg-[#14532D]"
           >
             Start Shopping
             <ArrowRight size={19} />
@@ -361,28 +364,28 @@ const Home = () => {
       </section>
 
       {/* FOOTER */}
-      <footer className="bg-slate-950 px-5 py-10 text-white sm:px-8">
+      <footer className="bg-[#173B2A] px-5 py-10 text-white sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-green-600 p-2">
+              <div className="rounded-xl bg-[#F9C66B] p-2 text-[#173B2A]">
                 <ShoppingBasket size={23} />
               </div>
               <span className="text-xl font-extrabold">DayBasket</span>
             </div>
-            <p className="mt-3 text-sm text-slate-400">
+            <p className="mt-3 text-sm text-[#C8D5C9]">
               Everyday essentials, simplified.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-6 text-sm text-slate-300">
-            <Link to="/" className="hover:text-green-400">Home</Link>
-            <Link to="/products" className="hover:text-green-400">Products</Link>
-            <Link to="/subscriptions" className="hover:text-green-400">Subscriptions</Link>
+          <div className="flex flex-wrap gap-6 text-sm text-[#E0E9E0]">
+            <Link to="/" className="transition hover:text-[#F9C66B]">Home</Link>
+            <Link to="/products" className="transition hover:text-[#F9C66B]">Products</Link>
+            <Link to="/subscriptions" className="transition hover:text-[#F9C66B]">Subscriptions</Link>
           </div>
         </div>
 
-        <div className="mx-auto mt-8 max-w-7xl border-t border-slate-800 pt-6 text-center text-xs text-slate-500">
+        <div className="mx-auto mt-8 max-w-7xl border-t border-white/15 pt-6 text-center text-xs text-[#A9BBAE]">
           © {new Date().getFullYear()} DayBasket. All rights reserved.
         </div>
       </footer>
