@@ -13,6 +13,7 @@ export const loginUser = async (
     data
   );
 
+  // Save the token only after successful login.
   setAuthToken(response.data.token);
 
   return response.data;
@@ -21,12 +22,12 @@ export const loginUser = async (
 export const registerUser = async (
   data: RegisterRequest
 ): Promise<AuthResponse> => {
+  // Registration creates an account but does not establish
+  // an authenticated frontend session.
   const response = await api.post<AuthResponse>(
     "/auth/register",
     data
   );
-
-  setAuthToken(response.data.token);
 
   return response.data;
 };

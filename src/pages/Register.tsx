@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ShoppingBasket, Leaf } from "lucide-react";
-import { registerUser } from "../services/authService";
+import { registerUser, logoutUser } from "../services/authService";
+import { useAuth } from "../context/AuthContext";
 
 const Register = () => {
   const navigate = useNavigate();
+  const { logout } = useAuth();
 
   const [form, setForm] = useState({
     fullName: "",
@@ -22,10 +24,29 @@ const Register = () => {
     setLoading(true);
 
     try {
-      await registerUser(form);
-      navigate("/login");
-    } catch {
-      setError("Registration failed. Please check your details.");
+      // Create the new customer account.
+      await registerUser({
+        ...form,
+        email: form.email.trim().toLowerCase(),
+        fullName: form.fullName.trim(),
+        phone: form.phone.trim(),
+      });
+
+      // Clear the previous customer's session.
+      // Registration does not automatically log in the new customer.
+      logout();
+      logoutUser();
+
+      navigate("/login", { replace: true });
+    } catch (err: any) {
+      const message =
+        err?.response?.data?.detail ||
+        err?.response?.data?.message ||
+        err?.response?.data?.error;
+
+      setError(
+        message || "Registration failed. Please check your details."
+      );
     } finally {
       setLoading(false);
     }
@@ -79,12 +100,16 @@ const Register = () => {
         ))}
 
         {error && (
-          <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+          <p
+            role="alert"
+            className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600"
+          >
             {error}
           </p>
         )}
 
         <button
+          type="submit"
           disabled={loading}
           className="mt-6 w-full rounded-xl bg-[#166534] py-3 font-semibold text-white transition hover:bg-[#14532D] disabled:opacity-50"
         >

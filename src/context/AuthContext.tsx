@@ -35,11 +35,27 @@ export const AuthProvider = ({
 
     if (token && savedUser) {
       try {
-        setUser(JSON.parse(savedUser) as User);
+        const parsedUser = JSON.parse(savedUser) as User;
+
+        if (
+          parsedUser.userId &&
+          parsedUser.email &&
+          parsedUser.role
+        ) {
+          setUser(parsedUser);
+        } else {
+          logoutUser();
+          localStorage.removeItem("daybasket_user");
+        }
       } catch {
         logoutUser();
         localStorage.removeItem("daybasket_user");
       }
+    } else {
+      // A token without user details, or vice versa,
+      // is not treated as a valid frontend session.
+      logoutUser();
+      localStorage.removeItem("daybasket_user");
     }
 
     setLoading(false);
@@ -54,7 +70,10 @@ export const AuthProvider = ({
     };
 
     setUser(userData);
-    localStorage.setItem("daybasket_user", JSON.stringify(userData));
+    localStorage.setItem(
+      "daybasket_user",
+      JSON.stringify(userData)
+    );
   };
 
   const logout = () => {
