@@ -24,6 +24,19 @@ const CartContext = createContext<CartContextType | undefined>(
 
 const CART_STORAGE_KEY = "daybasket_cart";
 
+const isValidCart = (value: unknown): value is CartItem[] => {
+  if (!Array.isArray(value)) return false;
+
+  return value.every(
+    (item) =>
+      item &&
+      typeof item.quantity === "number" &&
+      item.quantity > 0 &&
+      item.product &&
+      typeof item.product.id === "number"
+  );
+};
+
 export const CartProvider = ({
   children,
 }: {
@@ -32,7 +45,18 @@ export const CartProvider = ({
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
-      return saved ? (JSON.parse(saved) as CartItem[]) : [];
+
+      if (!saved) return [];
+
+      const parsed: unknown = JSON.parse(saved);
+
+      return isValidCart(parsed)
+        ? parsed.filter(
+            (item) =>
+              item.product.stockQuantity > 0 &&
+              item.quantity <= item.product.stockQuantity
+          )
+        : [];
     } catch {
       return [];
     }
@@ -43,6 +67,8 @@ export const CartProvider = ({
   }, [items]);
 
   const addToCart = (product: Product) => {
+    if (product.stockQuantity <= 0) return;
+
     setItems((previous) => {
       const existing = previous.find(
         (item) => item.product.id === product.id
@@ -53,6 +79,7 @@ export const CartProvider = ({
           item.product.id === product.id
             ? {
                 ...item,
+                product,
                 quantity: Math.min(
                   item.quantity + 1,
                   product.stockQuantity
@@ -61,8 +88,6 @@ export const CartProvider = ({
             : item
         );
       }
-
-      if (product.stockQuantity <= 0) return previous;
 
       return [...previous, { product, quantity: 1 }];
     });
@@ -86,12 +111,16 @@ export const CartProvider = ({
           return {
             ...item,
             quantity: Math.min(
-              Math.max(1, quantity),
+              Math.max(1, Math.floor(quantity)),
               item.product.stockQuantity
             ),
           };
         })
-        .filter((item) => item.product.stockQuantity > 0)
+        .filter(
+          (item) =>
+            item.product.stockQuantity > 0 &&
+            item.quantity > 0
+        )
     );
   };
 
@@ -104,7 +133,7 @@ export const CartProvider = ({
 
   const subtotal = items.reduce(
     (total, item) =>
-      total + item.product.finalPrice * item.quantity,
+      total + Number(item.product.finalPrice) * item.quantity,
     0
   );
 
