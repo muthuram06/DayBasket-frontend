@@ -1,159 +1,467 @@
-import { useEffect, useState } from "react";
-import { ShoppingBasket, Leaf, ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  ShoppingBasket,
+  Leaf,
+  Search,
+  SlidersHorizontal,
+  ArrowRight,
+  X,
+  PackageSearch,
+  ChevronDown,
+} from "lucide-react";
 
 import ProductCard from "../components/ProductCard";
 import { getProducts } from "../services/productService";
 import type { Product } from "../types";
+
+type SortOption = "featured" | "price-low" | "price-high" | "name";
 
 const Products = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const selectedCategory = searchParams.get("category") || "all";
+  const urlSearch = searchParams.get("search") || "";
+
+  const [search, setSearch] = useState(urlSearch);
+  const [sortBy, setSortBy] = useState<SortOption>("featured");
+
   useEffect(() => {
-    getProducts()
-      .then(setProducts)
-      .catch(() =>
-        setError("Unable to load products. Please try again.")
-      )
-      .finally(() => setLoading(false));
+    setSearch(urlSearch);
+  }, [urlSearch]);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadProducts = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const result = await getProducts();
+
+        if (active) {
+          setProducts(result);
+        }
+      } catch {
+        if (active) {
+          setError("Unable to load products. Please try again.");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadProducts();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
+  // Categories are taken from actual products returned by the backend.
+  const categories = useMemo(() => {
+    const categoryMap = new Map<number, string>();
+
+    products.forEach((product) => {
+      if (product.categoryId && product.categoryName) {
+        categoryMap.set(product.categoryId, product.categoryName);
+      }
+    });
+
+    return Array.from(categoryMap.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    let result = products.filter((product) => {
+      const matchesCategory =
+        selectedCategory === "all" ||
+        product.categoryId.toString() === selectedCategory;
+
+      const searchableText = [
+        product.name,
+        product.brand || "",
+        product.categoryName || "",
+        product.description || "",
+        product.unit || "",
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      const matchesSearch =
+        !query || searchableText.includes(query);
+
+      return matchesCategory && matchesSearch;
+    });
+
+    switch (sortBy) {
+      case "price-low":
+        result = [...result].sort(
+          (a, b) => Number(a.finalPrice) - Number(b.finalPrice)
+        );
+        break;
+
+      case "price-high":
+        result = [...result].sort(
+          (a, b) => Number(b.finalPrice) - Number(a.finalPrice)
+        );
+        break;
+
+      case "name":
+        result = [...result].sort((a, b) =>
+          a.name.localeCompare(b.name)
+        );
+        break;
+
+      default:
+        break;
+    }
+
+    return result;
+  }, [products, selectedCategory, search, sortBy]);
+
+  const handleCategoryChange = (categoryId: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+
+    if (categoryId === "all") {
+      nextParams.delete("category");
+    } else {
+      nextParams.set("category", categoryId);
+    }
+
+    setSearchParams(nextParams);
+  };
+
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const nextParams = new URLSearchParams(searchParams);
+    const query = search.trim();
+
+    if (query) {
+      nextParams.set("search", query);
+    } else {
+      nextParams.delete("search");
+    }
+
+    setSearchParams(nextParams);
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setSortBy("featured");
+    setSearchParams({});
+  };
+
+  const hasActiveFilters =
+    selectedCategory !== "all" || search.trim().length > 0;
+
+  const selectedCategoryName =
+    categories.find(
+      (category) => category.id.toString() === selectedCategory
+    )?.name || "All Products";
+
   return (
-    <div className="min-h-screen bg-[#FFF9ED]">
-
+    <main className="min-h-screen bg-[#FFF9ED]">
       {/* PAGE HERO */}
-      <section className="border-b border-[#E8DCC4] bg-[#F5EBD7]">
-        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 md:py-16">
-          <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
+      <section className="relative overflow-hidden border-b border-[#E8DCC4] bg-[#F5EBD7]">
+        <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#F9C66B]/20 blur-3xl" />
 
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#DCCBAA] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#166534]">
-                <Leaf size={15} />
-                Everyday essentials
+        <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-8 px-5 py-12 sm:px-8 md:py-16">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#DCCBAA] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#166534]">
+              <Leaf size={15} />
+              Your everyday marketplace
+            </span>
+
+            <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-[#1F2937] sm:text-4xl md:text-5xl">
+              Everything you need,
+              <span className="block text-[#166534]">
+                all in one basket.
               </span>
+            </h1>
 
-              <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-[#1F2937] sm:text-4xl md:text-5xl">
-                Shop Your
-                <span className="text-[#166534]"> Daily Needs.</span>
-              </h1>
+            <p className="mt-4 max-w-xl text-sm leading-7 text-[#647067] sm:text-base">
+              Explore fresh groceries, meat, seafood, bakery products,
+              household supplies and everyday essentials at DayBasket.
+            </p>
+          </div>
 
-              <p className="mt-4 max-w-xl leading-7 text-[#647067]">
-                Discover fresh groceries, household essentials and
-                everything you need for your everyday routine.
-              </p>
-            </div>
-
-            <div className="hidden h-28 w-28 items-center justify-center rounded-3xl bg-[#166534] text-[#F9C66B] shadow-lg shadow-green-900/15 md:flex">
-              <ShoppingBasket size={55} strokeWidth={1.5} />
-            </div>
-
+          <div className="hidden h-28 w-28 shrink-0 items-center justify-center rounded-3xl bg-[#166534] text-[#F9C66B] shadow-lg shadow-green-900/15 md:flex">
+            <ShoppingBasket size={55} strokeWidth={1.5} />
           </div>
         </div>
       </section>
 
-      {/* PRODUCTS SECTION */}
-      <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 md:py-16">
-
+      {/* MAIN PRODUCTS */}
+      <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 md:py-14">
+        {/* SECTION HEADING */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-[#B7791F]">
-              Explore our collection
+            <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#B7791F]">
+              Discover DayBasket
             </span>
 
             <h2 className="mt-2 text-2xl font-extrabold text-[#1F2937] sm:text-3xl">
-              Our Products
+              Shop everyday essentials
             </h2>
 
             <p className="mt-2 text-sm text-[#647067]">
-              Find your everyday favourites at DayBasket.
+              Browse products from your favourite categories.
             </p>
           </div>
 
-          {!loading && !error && products.length > 0 && (
-            <span className="rounded-full border border-[#E8DCC4] bg-white px-4 py-2 text-sm font-semibold text-[#166534]">
-              {products.length} products
+          {!loading && !error && (
+            <span className="rounded-full border border-[#E8DCC4] bg-white px-4 py-2 text-sm font-bold text-[#166534]">
+              {filteredProducts.length} products
             </span>
           )}
         </div>
 
+        {/* SEARCH AND SORT */}
+        <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-[#E8DFC9] bg-white p-4 shadow-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+          <form
+            onSubmit={handleSearch}
+            className="flex min-w-0 flex-1 items-center rounded-xl border border-[#E8DCC4] bg-[#FFFDF7] px-4 py-3 transition focus-within:border-[#166534] focus-within:ring-2 focus-within:ring-[#166534]/10"
+          >
+            <Search size={19} className="shrink-0 text-[#788278]" />
+
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search products, brands or categories..."
+              className="ml-3 w-full bg-transparent text-sm text-[#1F2937] outline-none placeholder:text-[#9AA197]"
+            />
+
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="rounded-full p-1 text-[#788278] hover:bg-[#F5EBD7]"
+              >
+                <X size={16} />
+              </button>
+            )}
+
+            <button
+              type="submit"
+              className="ml-3 hidden rounded-lg bg-[#166534] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#14532D] sm:block"
+            >
+              Search
+            </button>
+          </form>
+
+          <div className="flex items-center gap-3 lg:w-64 lg:shrink-0">
+            <SlidersHorizontal
+              size={18}
+              className="shrink-0 text-[#166534]"
+            />
+
+            <div className="relative flex-1">
+              <select
+                value={sortBy}
+                onChange={(event) =>
+                  setSortBy(event.target.value as SortOption)
+                }
+                className="w-full appearance-none rounded-xl border border-[#E8DCC4] bg-[#FFFDF7] px-4 py-3 pr-10 text-sm font-semibold text-[#37443A] outline-none transition focus:border-[#166534]"
+              >
+                <option value="featured">Sort: Featured</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="price-high">Price: High to Low</option>
+                <option value="name">Name: A to Z</option>
+              </select>
+
+              <ChevronDown
+                size={17}
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#647067]"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* CATEGORY FILTERS */}
+        {!loading && !error && categories.length > 0 && (
+          <div className="mt-9">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-extrabold text-[#1F2937]">
+                  Browse categories
+                </h3>
+                <p className="mt-1 text-xs text-[#788278]">
+                  Choose a category to explore its products.
+                </p>
+              </div>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="flex shrink-0 items-center gap-1 text-xs font-bold text-[#A64B28] transition hover:text-[#166534]"
+                >
+                  <X size={14} />
+                  Clear filters
+                </button>
+              )}
+            </div>
+
+            <div className="flex gap-2 overflow-x-auto pb-3">
+              <button
+                type="button"
+                onClick={() => handleCategoryChange("all")}
+                className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-bold transition ${
+                  selectedCategory === "all"
+                    ? "border-[#166534] bg-[#166534] text-white shadow-sm"
+                    : "border-[#E8DCC4] bg-white text-[#526052] hover:border-[#166534] hover:text-[#166534]"
+                }`}
+              >
+                All Products
+              </button>
+
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() =>
+                    handleCategoryChange(category.id.toString())
+                  }
+                  className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-semibold transition ${
+                    selectedCategory === category.id.toString()
+                      ? "border-[#166534] bg-[#166534] text-white shadow-sm"
+                      : "border-[#E8DCC4] bg-white text-[#526052] hover:border-[#166534] hover:text-[#166534]"
+                  }`}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* LOADING */}
         {loading ? (
-          <div className="grid grid-cols-1 gap-6 pt-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-9 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 8 }).map((_, index) => (
               <div
                 key={index}
                 className="overflow-hidden rounded-2xl border border-[#EAE2D3] bg-white"
               >
-                <div className="h-52 animate-pulse bg-[#EEE9DE]" />
+                <div className="aspect-[4/3] animate-pulse bg-[#EEE9DE]" />
                 <div className="space-y-3 p-5">
+                  <div className="h-3 w-1/3 animate-pulse rounded bg-[#EEE9DE]" />
                   <div className="h-4 w-3/4 animate-pulse rounded bg-[#EEE9DE]" />
                   <div className="h-4 w-1/2 animate-pulse rounded bg-[#EEE9DE]" />
-                  <div className="h-9 w-full animate-pulse rounded-lg bg-[#EEE9DE]" />
+                  <div className="h-10 w-full animate-pulse rounded-xl bg-[#EEE9DE]" />
                 </div>
               </div>
             ))}
           </div>
-
         ) : error ? (
-
           /* ERROR */
           <div className="mt-10 rounded-2xl border border-red-200 bg-white px-6 py-16 text-center">
-            <p className="text-lg font-bold text-[#1F2937]">
+            <PackageSearch
+              size={42}
+              className="mx-auto text-red-400"
+            />
+
+            <h3 className="mt-5 text-lg font-bold text-[#1F2937]">
               Something went wrong
-            </p>
-            <p className="mt-2 text-sm text-red-600">
-              {error}
-            </p>
+            </h3>
+
+            <p className="mt-2 text-sm text-red-600">{error}</p>
+
             <button
+              type="button"
               onClick={() => window.location.reload()}
-              className="mt-6 rounded-xl bg-[#166534] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#14532D]"
+              className="mt-6 rounded-xl bg-[#166534] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#14532D]"
             >
               Try Again
             </button>
           </div>
-
-        ) : products.length === 0 ? (
-
+        ) : filteredProducts.length === 0 ? (
           /* EMPTY STATE */
-          <div className="mt-10 rounded-2xl border border-[#EAE2D3] bg-white px-6 py-20 text-center">
+          <div className="mt-9 rounded-2xl border border-[#E8DFC9] bg-white px-6 py-16 text-center shadow-sm">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#E8F2DF] text-[#166534]">
-              <ShoppingBasket size={38} />
+              <PackageSearch size={38} />
             </div>
 
-            <h3 className="mt-6 text-xl font-bold text-[#1F2937]">
-              No products available yet
+            <h3 className="mt-6 text-xl font-extrabold text-[#1F2937]">
+              {products.length === 0
+                ? "No products available yet"
+                : "No matching products found"}
             </h3>
 
-            <p className="mt-2 text-sm text-[#647067]">
-              We're preparing our collection. Please check back soon.
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#647067]">
+              {products.length === 0
+                ? "We're preparing our collection. Please check back soon."
+                : `We couldn't find products in ${selectedCategoryName} matching your search. Try another category or clear your filters.`}
             </p>
 
-            <Link
-              to="/"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#166534] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#14532D]"
-            >
-              Back to Home
-              <ArrowRight size={17} />
-            </Link>
-          </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#166534] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#14532D]"
+              >
+                <X size={16} />
+                Clear filters
+              </button>
+            )}
 
+            {!hasActiveFilters && products.length === 0 && (
+              <Link
+                to="/"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#166534] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#14532D]"
+              >
+                Back to Home
+                <ArrowRight size={17} />
+              </Link>
+            )}
+          </div>
         ) : (
-
           /* PRODUCT GRID */
-          <div className="mt-9 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-              />
-            ))}
-          </div>
-        )}
+          <>
+            <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-b border-[#E8DCC4] pb-4">
+              <div>
+                <h3 className="text-lg font-extrabold text-[#1F2937]">
+                  {selectedCategoryName}
+                </h3>
+                <p className="mt-1 text-xs text-[#788278]">
+                  Showing {filteredProducts.length} matching products
+                </p>
+              </div>
 
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="text-xs font-bold text-[#166534] hover:underline"
+                >
+                  View all products
+                </button>
+              )}
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </>
+        )}
       </section>
-    </div>
+    </main>
   );
 };
 

@@ -8,6 +8,7 @@ import {
   Menu,
   X,
   CalendarDays,
+  Package,
 } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -25,9 +26,10 @@ const Navbar = () => {
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!search.trim()) return;
+    const query = search.trim();
+    if (!query) return;
 
-    navigate(`/products?search=${encodeURIComponent(search.trim())}`);
+    navigate(`/products?search=${encodeURIComponent(query)}`);
     setMenuOpen(false);
   };
 
@@ -38,36 +40,45 @@ const Navbar = () => {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `relative flex items-center gap-1.5 text-sm font-semibold transition-colors ${
+    `relative flex items-center gap-1.5 whitespace-nowrap py-2 text-sm font-semibold transition-colors ${
       isActive
-        ? "text-[#166534]"
+        ? "text-[#166534] after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:rounded-full after:bg-[#166534]"
         : "text-[#525F55] hover:text-[#166534]"
     }`;
 
+  const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+      isActive
+        ? "bg-[#E8F2DF] text-[#166534]"
+        : "text-[#37443A] hover:bg-[#F5EBD7]"
+    }`;
+
   return (
-    <header className="sticky top-0 z-50 border-b border-[#E8DCC4] bg-[#FFF9ED]/95 shadow-sm backdrop-blur-md">
-
-      {/* DESKTOP NAVBAR */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 px-5 py-4 sm:px-8">
-
+    <header className="sticky top-0 z-50 border-b border-[#E8DCC4] bg-[#FFFDF7]/95 shadow-sm backdrop-blur-xl">
+      {/* MAIN NAVBAR */}
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         {/* BRAND */}
-        <Link to="/" className="flex shrink-0 items-center gap-3">
+        <Link
+          to="/"
+          className="flex shrink-0 items-center gap-2.5"
+          aria-label="DayBasket home"
+        >
           <div className="rounded-xl bg-[#166534] p-2.5 text-white shadow-sm">
-            <ShoppingBasket size={25} />
+            <ShoppingBasket size={24} />
           </div>
 
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#166534]">
+            <h1 className="text-xl font-extrabold leading-tight tracking-tight text-[#166534] sm:text-2xl">
               DayBasket
             </h1>
-            <p className="text-[10px] font-medium tracking-wide text-[#7B8278]">
+            <p className="hidden text-[10px] font-medium tracking-wide text-[#7B8278] sm:block">
               Everyday essentials, simplified
             </p>
           </div>
         </Link>
 
         {/* DESKTOP NAVIGATION */}
-        <nav className="hidden items-center gap-6 lg:gap-7 md:flex">
+        <nav className="hidden items-center gap-5 xl:gap-7 md:flex">
           <NavLink to="/" end className={navLinkClass}>
             Home
           </NavLink>
@@ -81,12 +92,9 @@ const Navbar = () => {
           </NavLink>
 
           {isAuthenticated && (
-            <NavLink
-              to="/my-subscriptions"
-              className={navLinkClass}
-            >
-              <CalendarDays size={17} />
-              My Subscriptions
+            <NavLink to="/my-subscriptions" className={navLinkClass}>
+              <CalendarDays size={16} />
+              Subscriptions
             </NavLink>
           )}
         </nav>
@@ -94,52 +102,63 @@ const Navbar = () => {
         {/* DESKTOP SEARCH */}
         <form
           onSubmit={handleSearch}
-          className="hidden max-w-xs flex-1 items-center rounded-full border border-[#E8DCC4] bg-white px-4 py-2.5 transition focus-within:border-[#166534] lg:flex"
+          className="hidden min-w-0 max-w-xs flex-1 items-center rounded-full border border-[#E8DCC4] bg-white px-4 py-2.5 transition focus-within:border-[#166534] focus-within:ring-2 focus-within:ring-[#166534]/10 lg:flex"
         >
           <Search size={18} className="shrink-0 text-[#788278]" />
-
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
             placeholder="Search groceries..."
+            aria-label="Search groceries"
             className="w-full bg-transparent px-2 text-sm text-[#1F2937] outline-none placeholder:text-[#9AA197]"
           />
+          {search.trim() && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+              className="rounded-full p-1 text-[#788278] hover:bg-[#F5EBD7]"
+            >
+              <X size={14} />
+            </button>
+          )}
         </form>
 
         {/* DESKTOP ACTIONS */}
-        <div className="hidden items-center gap-5 md:flex">
-
-          {/* CART */}
+        <div className="hidden items-center gap-4 md:flex">
           <Link
             to="/cart"
-            className="relative text-[#37443A] transition hover:text-[#166534]"
-            aria-label="Shopping cart"
+            className="relative rounded-xl p-2.5 text-[#37443A] transition hover:bg-[#E8F2DF] hover:text-[#166534]"
+            aria-label={`Shopping cart, ${cartCount} items`}
           >
-            <ShoppingCart size={23} />
-
+            <ShoppingCart size={22} />
             {cartCount > 0 && (
-              <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E9A23B] px-1 text-xs font-bold text-[#263326]">
-                {cartCount}
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E9A23B] px-1 text-[10px] font-extrabold text-[#263326] ring-2 ring-[#FFFDF7]">
+                {cartCount > 99 ? "99+" : cartCount}
               </span>
             )}
           </Link>
 
-          {/* AUTHENTICATED USER */}
           {isAuthenticated ? (
             <>
               <Link
                 to="/account"
-                className="flex items-center gap-2 text-sm font-semibold text-[#37443A] transition hover:text-[#166534]"
+                className="flex items-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold text-[#37443A] transition hover:bg-[#E8F2DF] hover:text-[#166534]"
               >
-                <UserRound size={19} />
-                {user?.fullName?.split(" ")[0]}
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E8F2DF] text-[#166534]">
+                  <UserRound size={17} />
+                </span>
+                <span className="max-w-24 truncate">
+                  {user?.fullName?.split(" ")[0] || "Account"}
+                </span>
               </Link>
 
               <button
+                type="button"
                 onClick={handleLogout}
                 title="Logout"
                 aria-label="Logout"
-                className="rounded-lg p-2 text-[#647067] transition hover:bg-[#F9E7D0] hover:text-[#A64B28]"
+                className="rounded-xl p-2.5 text-[#647067] transition hover:bg-[#F9E7D0] hover:text-[#A64B28]"
               >
                 <LogOut size={19} />
               </button>
@@ -147,117 +166,125 @@ const Navbar = () => {
           ) : (
             <Link
               to="/login"
-              className="rounded-full bg-[#166534] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#14532D] hover:shadow-md"
+              className="rounded-full bg-[#166534] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#14532D] hover:shadow-md"
             >
               Login
             </Link>
           )}
         </div>
 
-        {/* MOBILE MENU BUTTON */}
-        <button
-          className="rounded-lg p-2 text-[#166534] transition hover:bg-[#E8F2DF] md:hidden"
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle menu"
-          aria-expanded={menuOpen}
-        >
-          {menuOpen ? <X size={25} /> : <Menu size={25} />}
-        </button>
+        {/* MOBILE ACTIONS */}
+        <div className="flex items-center gap-1 md:hidden">
+          <Link
+            to="/cart"
+            className="relative rounded-xl p-2.5 text-[#166534] transition hover:bg-[#E8F2DF]"
+            aria-label={`Shopping cart, ${cartCount} items`}
+          >
+            <ShoppingCart size={22} />
+            {cartCount > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E9A23B] px-1 text-[9px] font-extrabold text-[#263326]">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            )}
+          </Link>
+
+          <button
+            type="button"
+            className="rounded-xl p-2.5 text-[#166534] transition hover:bg-[#E8F2DF]"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? <X size={23} /> : <Menu size={23} />}
+          </button>
+        </div>
       </div>
 
       {/* MOBILE MENU */}
       {menuOpen && (
-        <div className="border-t border-[#E8DCC4] bg-[#FFF9ED] p-5 shadow-lg md:hidden">
-
-          {/* MOBILE SEARCH */}
+        <div className="border-t border-[#E8DCC4] bg-[#FFFDF7] px-4 pb-5 pt-4 shadow-lg md:hidden">
           <form
             onSubmit={handleSearch}
-            className="mb-5 flex items-center rounded-xl border border-[#E8DCC4] bg-white p-3 focus-within:border-[#166534]"
+            className="mb-4 flex items-center rounded-xl border border-[#E8DCC4] bg-white px-3 py-3 focus-within:border-[#166534] focus-within:ring-2 focus-within:ring-[#166534]/10"
           >
-            <Search size={18} className="text-[#788278]" />
-
+            <Search size={18} className="shrink-0 text-[#788278]" />
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search products..."
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search groceries..."
+              aria-label="Search groceries"
               className="ml-2 w-full bg-transparent text-sm text-[#1F2937] outline-none placeholder:text-[#9AA197]"
             />
+            {search.trim() && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="p-1 text-[#788278]"
+              >
+                <X size={15} />
+              </button>
+            )}
           </form>
 
-          {/* MOBILE LINKS */}
-          <div className="flex flex-col gap-1 text-sm font-semibold text-[#37443A]">
-
+          <nav className="flex flex-col gap-1">
             <NavLink
               to="/"
               end
               onClick={() => setMenuOpen(false)}
-              className={({ isActive }) =>
-                `rounded-lg px-4 py-3 transition ${
-                  isActive
-                    ? "bg-[#E8F2DF] text-[#166534]"
-                    : "hover:bg-[#F5EBD7]"
-                }`
-              }
+              className={mobileLinkClass}
             >
+              <ShoppingBasket size={18} />
               Home
             </NavLink>
 
             <NavLink
               to="/products"
               onClick={() => setMenuOpen(false)}
-              className={({ isActive }) =>
-                `rounded-lg px-4 py-3 transition ${
-                  isActive
-                    ? "bg-[#E8F2DF] text-[#166534]"
-                    : "hover:bg-[#F5EBD7]"
-                }`
-              }
+              className={mobileLinkClass}
             >
-              Shop
+              <Search size={18} />
+              Shop Products
             </NavLink>
 
-            <Link
-              to="/cart"
-              onClick={() => setMenuOpen(false)}
-              className="rounded-lg px-4 py-3 transition hover:bg-[#F5EBD7]"
-            >
-              Cart ({cartCount})
-            </Link>
-
-            <Link
+            <NavLink
               to="/my-orders"
               onClick={() => setMenuOpen(false)}
-              className="rounded-lg px-4 py-3 transition hover:bg-[#F5EBD7]"
+              className={mobileLinkClass}
             >
+              <Package size={18} />
               My Orders
-            </Link>
+            </NavLink>
 
             {isAuthenticated && (
-              <>
-                <Link
-                  to="/account"
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-lg px-4 py-3 transition hover:bg-[#F5EBD7]"
-                >
-                  My Account
-                </Link>
-
-                <Link
-                  to="/my-subscriptions"
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-lg px-4 py-3 transition hover:bg-[#F5EBD7]"
-                >
-                  My Subscriptions
-                </Link>
-              </>
+              <NavLink
+                to="/my-subscriptions"
+                onClick={() => setMenuOpen(false)}
+                className={mobileLinkClass}
+              >
+                <CalendarDays size={18} />
+                My Subscriptions
+              </NavLink>
             )}
 
-            <div className="my-3 border-t border-[#E8DCC4]" />
+            {isAuthenticated && (
+              <NavLink
+                to="/account"
+                onClick={() => setMenuOpen(false)}
+                className={mobileLinkClass}
+              >
+                <UserRound size={18} />
+                My Account
+              </NavLink>
+            )}
+
+            <div className="my-2 border-t border-[#E8DCC4]" />
 
             {isAuthenticated ? (
               <button
+                type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-2 rounded-lg px-4 py-3 text-left text-[#A64B28] transition hover:bg-[#F9E7D0]"
+                className="flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#A64B28] transition hover:bg-[#F9E7D0]"
               >
                 <LogOut size={18} />
                 Logout
@@ -266,12 +293,12 @@ const Navbar = () => {
               <Link
                 to="/login"
                 onClick={() => setMenuOpen(false)}
-                className="rounded-xl bg-[#166534] px-5 py-3 text-center font-bold text-white transition hover:bg-[#14532D]"
+                className="mt-1 rounded-xl bg-[#166534] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#14532D]"
               >
                 Login
               </Link>
             )}
-          </div>
+          </nav>
         </div>
       )}
     </header>
