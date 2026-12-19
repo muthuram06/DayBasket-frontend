@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { getCategories } from "../services/productService";
+import type { Category } from "../types";
 import {
   ArrowRight,
   ShoppingBasket,
@@ -13,78 +16,76 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-const categories = [
-  {
-    name: "Fruits",
-    description: "Fresh seasonal fruits",
-    image: "https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=700&auto=format&fit=crop&q=85",
-  },
-  {
-    name: "Vegetables",
-    description: "Fresh picks for every meal",
-    image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=700&auto=format&fit=crop&q=85",
-  },
-  {
-    name: "Dairy & Eggs",
-    description: "Fresh dairy and breakfast essentials",
-    image: "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=700&auto=format&fit=crop&q=85",
-  },
-  {
-    name: "Rice & Grains",
-    description: "Rice, pulses and pantry staples",
-    image: "https://www.nolte-kuechen.com/.imaging/focalpoint/1x1/2400/dam/jcr%3A717827cc-cde3-4042-a6db-e3ba51016366/wasser_sparen_in_der_kueche_gewuerze.jpg",
-  },
-  {
-    name: "Personal Care",
-    description: "Care for you and your family",
-    image: "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=700&auto=format&fit=crop&q=85",
-  },
-  {
-    name: "Bath & Body",
-    description: "Your daily care essentials",
-    image: "https://www.kimirica.shop/cdn/shop/files/Hotel-Collection-Page-Collection-Images-07.jpg?v=1729764901&width=800",
-  },
-  {
-    name: "Home Cleaning",
-    description: "Keep your home fresh",
-    image: "https://www.monroviacleaning.com/assets/hero-cleaning-j_JwLcMT.webp",
-  },
-  {
-    name: "Oral Care",
-    description: "Everyday oral hygiene",
-    image: "https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?w=700&auto=format&fit=crop&q=85",
-  },
-  {
-    name: "Snacks & Beverages",
-    description: "Little treats and refreshments",
-    image: "https://www.fnp.com/images/pr/x/v20221010171823/happiness-loaded-munchies-gift-tray_1.jpg",
-  },
-  {
-    name: "Kitchen Essentials",
-    description: "Everything your kitchen needs",
-    image: "https://auraamart.in/images/hero/grocery.jpeg",
-  },
-];
+const categoryImageFallbacks: Record<string, string> = {
+  fruits:
+    "https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=900&auto=format&fit=crop&q=85",
+  vegetables:
+    "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=900&auto=format&fit=crop&q=85",
+  "dairy-eggs":
+    "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=900&auto=format&fit=crop&q=85",
+  "rice-grains":
+    "https://images.unsplash.com/photo-1704916029292-ec7b5976204c?auto=format&fit=crop&w=900&q=85",
+  "meat-poultry":
+    "https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=900&q=85",
+  "fish-seafood":
+    "https://images.unsplash.com/photo-1510130387422-82bed34b37e9?auto=format&fit=crop&w=900&q=85",
+  bakery:
+    "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85",
+};
+
+const getCategoryImage = (category: Category) => {
+  if (category.imageUrl?.trim()) return category.imageUrl;
+
+  return (
+    categoryImageFallbacks[category.slug] ||
+    "https://placehold.co/600x450?text=DayBasket"
+  );
+};
 
 const benefits = [
   {
     icon: Truck,
     title: "Convenient Delivery",
-    description: "Get everyday essentials delivered right to your doorstep.",
+    description:
+      "Get everyday essentials delivered right to your doorstep.",
   },
   {
     icon: ShieldCheck,
     title: "Quality You Can Trust",
-    description: "Shop confidently with carefully selected everyday products.",
+    description:
+      "Shop confidently with carefully selected everyday products.",
   },
   {
     icon: Clock,
     title: "More Time for You",
-    description: "Spend less time shopping and more time doing what matters.",
+    description:
+      "Spend less time shopping and more time doing what matters.",
   },
 ];
 
 const Home = () => {
+  const [categories, setCategories] = useState<Category[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    getCategories()
+      .then((result) => {
+        if (mounted) {
+          setCategories(
+            result.filter((category) => category.isActive)
+          );
+        }
+      })
+      .catch((error) => {
+        console.error("Unable to load categories:", error);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   return (
     <main className="overflow-hidden bg-[#FFF9ED] text-[#1F2937]">
       {/* HERO */}
@@ -154,6 +155,7 @@ const Home = () => {
                 alt="Fresh vegetables and groceries"
                 className="h-[340px] w-full object-cover sm:h-[450px]"
               />
+
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
 
               <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/50 bg-[#FFFDF7]/95 p-4 shadow-xl backdrop-blur-md sm:bottom-7 sm:left-7 sm:right-7 sm:p-5">
@@ -161,6 +163,7 @@ const Home = () => {
                   <div className="rounded-xl bg-[#E8F2DF] p-3 text-[#166534]">
                     <ShoppingBasket size={25} />
                   </div>
+
                   <div className="min-w-0">
                     <p className="font-bold text-[#1F2937]">
                       Your daily basket, sorted.
@@ -169,6 +172,7 @@ const Home = () => {
                       All your everyday needs in one place.
                     </p>
                   </div>
+
                   <CheckCircle2
                     size={23}
                     className="ml-auto shrink-0 text-[#166534]"
@@ -194,17 +198,33 @@ const Home = () => {
       <section className="border-y border-[#E8DCC4] bg-white">
         <div className="mx-auto grid max-w-7xl gap-5 px-5 py-6 sm:px-8 md:grid-cols-3 md:gap-8">
           {[
-            { icon: Truck, title: "Convenient shopping", detail: "Order from home" },
-            { icon: ShieldCheck, title: "Everyday essentials", detail: "Your needs in one place" },
-            { icon: CalendarDays, title: "Flexible subscriptions", detail: "Manage recurring deliveries" },
+            {
+              icon: Truck,
+              title: "Convenient shopping",
+              detail: "Order from home",
+            },
+            {
+              icon: ShieldCheck,
+              title: "Everyday essentials",
+              detail: "Your needs in one place",
+            },
+            {
+              icon: CalendarDays,
+              title: "Flexible subscriptions",
+              detail: "Manage recurring deliveries",
+            },
           ].map((item) => (
             <div key={item.title} className="flex items-center gap-4">
               <div className="rounded-xl bg-[#E8F2DF] p-3 text-[#166534]">
                 <item.icon size={22} />
               </div>
               <div>
-                <p className="text-sm font-bold text-[#263326]">{item.title}</p>
-                <p className="mt-1 text-xs text-[#788278]">{item.detail}</p>
+                <p className="text-sm font-bold text-[#263326]">
+                  {item.title}
+                </p>
+                <p className="mt-1 text-xs text-[#788278]">
+                  {item.detail}
+                </p>
               </div>
             </div>
           ))}
@@ -222,7 +242,8 @@ const Home = () => {
               Shop by category
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-7 text-[#647067] sm:text-base">
-              Browse a wide range of essentials for your home and everyday routine.
+              Browse a wide range of essentials for your home and everyday
+              routine.
             </p>
           </div>
 
@@ -235,16 +256,16 @@ const Home = () => {
           </Link>
         </div>
 
-        <div className="mt-9 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5">
+        <div className="mt-9 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
           {categories.map((category) => (
             <Link
-              key={category.name}
-              to="/products"
+              key={category.id}
+              to={`/products?category=${category.id}`}
               className="group overflow-hidden rounded-2xl border border-[#E8DFC9] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#166534]/30 hover:shadow-xl"
             >
               <div className="relative aspect-[1.15/1] overflow-hidden bg-[#F5EBD7]">
                 <img
-                  src={category.image}
+                  src={getCategoryImage(category)}
                   alt={category.name}
                   loading="lazy"
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
@@ -253,14 +274,17 @@ const Home = () => {
                       "https://placehold.co/500x400?text=DayBasket";
                   }}
                 />
+
                 <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+
                 <span className="absolute bottom-3 left-3 right-3 text-sm font-bold text-white drop-shadow sm:text-base">
                   {category.name}
                 </span>
               </div>
+
               <div className="flex min-h-[76px] items-center justify-between gap-2 p-3 sm:p-4">
                 <p className="text-xs leading-5 text-[#647067] sm:text-sm">
-                  {category.description}
+                  {category.description || "Explore everyday essentials"}
                 </p>
                 <ChevronRight
                   size={17}
@@ -275,6 +299,7 @@ const Home = () => {
       {/* SUBSCRIPTION PROMOTION */}
       <section className="relative overflow-hidden bg-[#174C32]">
         <div className="absolute -right-20 -top-24 h-80 w-80 rounded-full bg-[#F9C66B]/10 blur-3xl" />
+
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 sm:px-8 md:grid-cols-2 md:py-20">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#FDE7B0] sm:text-sm">
@@ -291,7 +316,8 @@ const Home = () => {
 
             <p className="mt-5 max-w-lg text-sm leading-8 text-[#E2EBDD] sm:text-base">
               Set up recurring deliveries for the things you use every day.
-              Adjust quantities, pause or skip deliveries whenever your plans change.
+              Adjust quantities, pause or skip deliveries whenever your plans
+              change.
             </p>
 
             <Link
@@ -309,7 +335,9 @@ const Home = () => {
                 <PackageCheck size={24} />
               </div>
               <div>
-                <p className="font-bold text-white">Your regular essentials</p>
+                <p className="font-bold text-white">
+                  Your regular essentials
+                </p>
                 <p className="mt-1 text-xs text-[#D5E3D6]">
                   Set up a routine that works for you
                 </p>
@@ -330,8 +358,12 @@ const Home = () => {
                   <div className="mb-3 inline-flex rounded-xl bg-[#F9E7BE] p-3 text-[#8A5A12]">
                     <PackageCheck size={21} />
                   </div>
-                  <h3 className="text-sm font-bold sm:text-base">{item.name}</h3>
-                  <p className="mt-1 text-xs text-[#647067]">{item.detail}</p>
+                  <h3 className="text-sm font-bold sm:text-base">
+                    {item.name}
+                  </h3>
+                  <p className="mt-1 text-xs text-[#647067]">
+                    {item.detail}
+                  </p>
                 </div>
               ))}
             </div>
@@ -349,7 +381,8 @@ const Home = () => {
             A simpler way to shop
           </h2>
           <p className="mt-4 text-sm leading-7 text-[#647067] sm:text-base">
-            Spend less time managing everyday shopping and more time on what matters.
+            Spend less time managing everyday shopping and more time on what
+            matters.
           </p>
         </div>
 
@@ -418,9 +451,18 @@ const Home = () => {
           </div>
 
           <div className="flex flex-wrap gap-x-7 gap-y-3 text-sm font-medium text-[#E0E9E0]">
-            <Link to="/" className="transition hover:text-[#F9C66B]">Home</Link>
-            <Link to="/products" className="transition hover:text-[#F9C66B]">Shop</Link>
-            <Link to="/subscriptions" className="transition hover:text-[#F9C66B]">Subscriptions</Link>
+            <Link to="/" className="transition hover:text-[#F9C66B]">
+              Home
+            </Link>
+            <Link to="/products" className="transition hover:text-[#F9C66B]">
+              Shop
+            </Link>
+            <Link
+              to="/subscriptions"
+              className="transition hover:text-[#F9C66B]"
+            >
+              Subscriptions
+            </Link>
           </div>
         </div>
 

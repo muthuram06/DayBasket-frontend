@@ -12,13 +12,14 @@ import {
 } from "lucide-react";
 
 import ProductCard from "../components/ProductCard";
-import { getProducts } from "../services/productService";
-import type { Product } from "../types";
+import { getCategories, getProducts } from "../services/productService";
+import type { Category, Product } from "../types";
 
 type SortOption = "featured" | "price-low" | "price-high" | "name";
 
 const Products = () => {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -37,48 +38,41 @@ const Products = () => {
   useEffect(() => {
     let active = true;
 
-    const loadProducts = async () => {
+    const loadStoreData = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const result = await getProducts();
+        const [productResult, categoryResult] = await Promise.all([
+          getProducts(),
+          getCategories(),
+        ]);
 
         if (active) {
-          setProducts(result);
+          setProducts(productResult);
+          setCategories(
+            categoryResult.filter((category) => category.isActive)
+          );
         }
-      } catch {
+      } catch (loadError) {
+        console.error("Unable to load DayBasket store data:", loadError);
+
         if (active) {
-          setError("Unable to load products. Please try again.");
+          setError(
+            "Unable to load products and categories. Please try again."
+          );
         }
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     };
 
-    loadProducts();
+    loadStoreData();
 
     return () => {
       active = false;
     };
   }, []);
-
-  // Categories are taken from actual products returned by the backend.
-  const categories = useMemo(() => {
-    const categoryMap = new Map<number, string>();
-
-    products.forEach((product) => {
-      if (product.categoryId && product.categoryName) {
-        categoryMap.set(product.categoryId, product.categoryName);
-      }
-    });
-
-    return Array.from(categoryMap.entries())
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [products]);
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
