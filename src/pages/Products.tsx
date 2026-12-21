@@ -9,6 +9,8 @@ import {
   X,
   PackageSearch,
   ChevronDown,
+  RefreshCw,
+  Wifi,
 } from "lucide-react";
 
 import ProductCard from "../components/ProductCard";
@@ -21,7 +23,10 @@ const Products = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [slowLoading, setSlowLoading] = useState(false);
   const [error, setError] = useState("");
+  const [categoryWarning, setCategoryWarning] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -35,36 +40,70 @@ const Products = () => {
     setSearch(urlSearch);
   }, [urlSearch]);
 
+  // Show a helpful message if the backend takes time to wake up.
+  useEffect(() => {
+    if (!loading) {
+      setSlowLoading(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setSlowLoading(true);
+    }, 8000);
+
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
+  // Load products and categories independently.
   useEffect(() => {
     let active = true;
 
     const loadStoreData = async () => {
-      try {
-        setLoading(true);
-        setError("");
+      setLoading(true);
+      setError("");
+      setCategoryWarning("");
 
-        const [productResult, categoryResult] = await Promise.all([
-          getProducts(),
-          getCategories(),
-        ]);
+      const [productResult, categoryResult] = await Promise.allSettled([
+        getProducts(),
+        getCategories(),
+      ]);
 
-        if (active) {
-          setProducts(productResult);
-          setCategories(
-            categoryResult.filter((category) => category.isActive)
-          );
-        }
-      } catch (loadError) {
-        console.error("Unable to load DayBasket store data:", loadError);
+      if (!active) return;
 
-        if (active) {
-          setError(
-            "Unable to load products and categories. Please try again."
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
+      if (productResult.status === "fulfilled") {
+        setProducts(productResult.value);
+      } else {
+        console.error(
+          "Unable to load DayBasket products:",
+          productResult.reason
+        );
+
+        setProducts([]);
+        setError(
+          "We couldn't connect to our store right now. Please wait a moment and try again."
+        );
       }
+
+      if (categoryResult.status === "fulfilled") {
+        setCategories(
+          categoryResult.value.filter((category) => category.isActive)
+        );
+      } else {
+        console.error(
+          "Unable to load DayBasket categories:",
+          categoryResult.reason
+        );
+
+        setCategories([]);
+
+        if (productResult.status === "fulfilled") {
+          setCategoryWarning(
+            "Products are available, but categories could not be loaded. You can still browse all products."
+          );
+        }
+      }
+
+      setLoading(false);
     };
 
     loadStoreData();
@@ -72,7 +111,7 @@ const Products = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [retryKey]);
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -155,6 +194,10 @@ const Products = () => {
     setSearch("");
     setSortBy("featured");
     setSearchParams({});
+  };
+
+  const handleRetry = () => {
+    setRetryKey((current) => current + 1);
   };
 
   const hasActiveFilters =
@@ -343,23 +386,50 @@ const Products = () => {
           </div>
         )}
 
+        {/* CATEGORY WARNING */}
+        {!loading && !error && categoryWarning && (
+          <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            {categoryWarning}
+          </div>
+        )}
+
         {/* LOADING */}
         {loading ? (
-          <div className="mt-9 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, index) => (
-              <div
-                key={index}
-                className="overflow-hidden rounded-2xl border border-[#EAE2D3] bg-white"
-              >
-                <div className="aspect-[4/3] animate-pulse bg-[#EEE9DE]" />
-                <div className="space-y-3 p-5">
-                  <div className="h-3 w-1/3 animate-pulse rounded bg-[#EEE9DE]" />
-                  <div className="h-4 w-3/4 animate-pulse rounded bg-[#EEE9DE]" />
-                  <div className="h-4 w-1/2 animate-pulse rounded bg-[#EEE9DE]" />
-                  <div className="h-10 w-full animate-pulse rounded-xl bg-[#EEE9DE]" />
+          <div className="mt-9">
+            {slowLoading && (
+              <div className="mb-6 flex items-start gap-3 rounded-xl border border-[#E8DCC4] bg-white p-4">
+                <Wifi
+                  size={21}
+                  className="mt-0.5 shrink-0 text-[#166534]"
+                />
+                <div>
+                  <p className="font-semibold text-[#166534]">
+                    Waking up our store...
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-[#647067]">
+                    Our store is taking a little longer to respond. Please
+                    wait while we connect you.
+                  </p>
                 </div>
               </div>
-            ))}
+            )}
+
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="overflow-hidden rounded-2xl border border-[#EAE2D3] bg-white"
+                >
+                  <div className="aspect-[4/3] animate-pulse bg-[#EEE9DE]" />
+                  <div className="space-y-3 p-5">
+                    <div className="h-3 w-1/3 animate-pulse rounded bg-[#EEE9DE]" />
+                    <div className="h-4 w-3/4 animate-pulse rounded bg-[#EEE9DE]" />
+                    <div className="h-4 w-1/2 animate-pulse rounded bg-[#EEE9DE]" />
+                    <div className="h-10 w-full animate-pulse rounded-xl bg-[#EEE9DE]" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         ) : error ? (
           /* ERROR */
@@ -370,16 +440,23 @@ const Products = () => {
             />
 
             <h3 className="mt-5 text-lg font-bold text-[#1F2937]">
-              Something went wrong
+              Our store is temporarily unavailable
             </h3>
 
-            <p className="mt-2 text-sm text-red-600">{error}</p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-red-600">
+              {error}
+            </p>
+
+            <p className="mt-2 text-xs text-[#788278]">
+              Your account and cart are not affected by this issue.
+            </p>
 
             <button
               type="button"
-              onClick={() => window.location.reload()}
-              className="mt-6 rounded-xl bg-[#166534] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#14532D]"
+              onClick={handleRetry}
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#166534] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#14532D]"
             >
+              <RefreshCw size={16} />
               Try Again
             </button>
           </div>
