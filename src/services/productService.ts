@@ -1,27 +1,35 @@
 import api from "./api";
 import type { Category, Product } from "../types";
 
-// Fetch active categories from the backend.
+// Fetch all active categories.
 export const getCategories = async (): Promise<Category[]> => {
   const response = await api.get<Category[]>("/categories");
   return response.data;
 };
 
-export const getCategoryById = async (id: number): Promise<Category> => {
+// Fetch one category by ID.
+export const getCategoryById = async (
+  id: number
+): Promise<Category> => {
   const response = await api.get<Category>(`/categories/${id}`);
   return response.data;
 };
 
+// Fetch all products.
 export const getProducts = async (): Promise<Product[]> => {
   const response = await api.get<Product[]>("/products");
   return response.data;
 };
 
-export const getProductById = async (id: number): Promise<Product> => {
+// Fetch one product by ID.
+export const getProductById = async (
+  id: number
+): Promise<Product> => {
   const response = await api.get<Product>(`/products/${id}`);
   return response.data;
 };
 
+// Search products with optional keyword and category.
 export const searchProducts = async (
   keyword?: string,
   categoryId?: number
@@ -36,6 +44,7 @@ export const searchProducts = async (
   return response.data;
 };
 
+// Fetch products belonging to a category.
 export const getProductsByCategory = async (
   categoryId: number
 ): Promise<Product[]> => {
