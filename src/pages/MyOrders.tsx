@@ -1,15 +1,24 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { PackageCheck, ShoppingBasket } from "lucide-react";
+import {
+  PackageCheck,
+  ShoppingBasket,
+  RefreshCw,
+  Clock,
+} from "lucide-react";
 import {
   getMyOrders,
   type OrderResponse,
 } from "../services/orderService";
 
+const POLLING_INTERVAL = 10000;
+
 const MyOrders = () => {
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const location = useLocation();
 
@@ -17,25 +26,94 @@ const MyOrders = () => {
     location.state as { successMessage?: string } | null
   )?.successMessage;
 
-  useEffect(() => {
-    const fetchOrders = async () => {
-      try {
+  const fetchOrders = useCallback(async (isBackground = false) => {
+    try {
+      if (isBackground) {
+        setRefreshing(true);
+      } else {
         setLoading(true);
-        setError("");
+      }
 
-        const data = await getMyOrders();
-        setOrders(data);
-      } catch (err: unknown) {
-        console.error("Failed to fetch orders:", err);
+      const data = await getMyOrders();
+
+      setOrders(data);
+      setError("");
+      setLastUpdated(new Date());
+    } catch (err: unknown) {
+      console.error("Failed to fetch orders:", err);
+
+      // Don't replace existing orders with an error during background polling.
+      if (!isBackground) {
         setError(
-          "Unable to load your orders. Please refresh the page and try again."
+          "Unable to load your orders. Please refresh and try again."
         );
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let requestInProgress = false;
+
+    const loadOrders = async () => {
+      if (requestInProgress || !active) return;
+
+      requestInProgress = true;
+
+      try {
+        const data = await getMyOrders();
+
+        if (active) {
+          setOrders(data);
+          setError("");
+          setLastUpdated(new Date());
+        }
+      } catch (err: unknown) {
+        console.error("Failed to refresh orders:", err);
+
+        if (active && orders.length === 0) {
+          setError(
+            "Unable to load your orders. Please refresh and try again."
+          );
+        }
       } finally {
-        setLoading(false);
+        requestInProgress = false;
+
+        if (active) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     };
 
-    fetchOrders();
+    // Initial fetch
+    void loadOrders();
+
+    // Automatically check for order updates every 10 seconds
+    const intervalId = window.setInterval(() => {
+      void loadOrders();
+    }, POLLING_INTERVAL);
+
+    // Refresh when the customer returns to this browser tab
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void loadOrders();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
   }, []);
 
   const formatDate = (date: string) => {
@@ -77,7 +155,9 @@ const MyOrders = () => {
     return (
       <div className="min-h-[60vh] bg-[#FFF9ED] px-6 py-20 text-center">
         <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#E8F2DF] border-t-[#166534]" />
-        <p className="mt-5 text-[#647067]">Loading your orders...</p>
+        <p className="mt-5 text-[#647067]">
+          Loading your orders...
+        </p>
       </div>
     );
   }
@@ -85,22 +165,64 @@ const MyOrders = () => {
   return (
     <div className="min-h-[60vh] bg-[#FFF9ED]">
       <div className="mx-auto max-w-5xl px-5 py-12 md:px-6">
+
+        {/* Page heading */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wider text-[#166534]">
               Order History
             </p>
+
             <h1 className="mt-2 text-3xl font-bold text-[#1F2937]">
               My Orders
             </h1>
           </div>
 
-          <Link
-            to="/products"
-            className="rounded-xl bg-[#166534] px-5 py-2.5 font-semibold text-white transition hover:bg-[#14532D]"
-          >
-            Continue Shopping
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void fetchOrders(true)}
+              disabled={refreshing}
+              className="flex items-center gap-2 rounded-xl border border-[#D8E5D5] bg-white px-4 py-2.5 text-sm font-semibold text-[#166534] transition hover:bg-[#E8F2DF] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RefreshCw
+                size={16}
+                className={refreshing ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
+
+            <Link
+              to="/products"
+              className="rounded-xl bg-[#166534] px-5 py-2.5 font-semibold text-white transition hover:bg-[#14532D]"
+            >
+              Continue Shopping
+            </Link>
+          </div>
+        </div>
+
+        {/* Automatic update information */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D8E5D5] bg-white/80 px-4 py-3 text-xs text-[#647067]">
+          <div className="flex items-center gap-2">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-green-600" />
+            </span>
+
+            Order status updates automatically every 10 seconds.
+          </div>
+
+          {lastUpdated && (
+            <div className="flex items-center gap-1">
+              <Clock size={13} />
+              Last updated:{" "}
+              {lastUpdated.toLocaleTimeString("en-IN", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+              })}
+            </div>
+          )}
         </div>
 
         {successMessage && (
@@ -115,8 +237,9 @@ const MyOrders = () => {
             className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
           >
             {error}
+
             <button
-              onClick={() => window.location.reload()}
+              onClick={() => void fetchOrders(false)}
               className="ml-2 font-semibold underline"
             >
               Retry
@@ -126,14 +249,20 @@ const MyOrders = () => {
 
         {!error && orders.length === 0 && (
           <div className="mt-10 rounded-3xl border border-[#E8DFC9] bg-white p-12 text-center shadow-sm">
-            <ShoppingBasket size={42} className="mx-auto text-[#166534]" />
+            <ShoppingBasket
+              size={42}
+              className="mx-auto text-[#166534]"
+            />
+
             <h2 className="mt-5 text-xl font-bold text-[#1F2937]">
               No orders yet
             </h2>
+
             <p className="mt-3 text-sm text-[#647067]">
               Your orders will appear here after you successfully place an
               order.
             </p>
+
             <Link
               to="/products"
               className="mt-6 inline-block rounded-xl bg-[#166534] px-6 py-3 font-semibold text-white hover:bg-[#14532D]"
@@ -143,6 +272,7 @@ const MyOrders = () => {
           </div>
         )}
 
+        {/* Order cards */}
         <div className="mt-8 space-y-6">
           {orders.map((order) => (
             <div
@@ -154,9 +284,11 @@ const MyOrders = () => {
                   <p className="text-xs font-medium text-[#647067]">
                     Order Number
                   </p>
+
                   <h2 className="mt-1 font-bold text-[#1F2937]">
                     {order.orderNumber}
                   </h2>
+
                   <p className="mt-1 text-sm text-[#647067]">
                     {formatDate(order.createdAt)}
                   </p>
@@ -179,7 +311,11 @@ const MyOrders = () => {
 
               <div className="p-5">
                 <div className="flex items-center gap-2">
-                  <PackageCheck size={19} className="text-[#166534]" />
+                  <PackageCheck
+                    size={19}
+                    className="text-[#166534]"
+                  />
+
                   <h3 className="font-semibold text-[#1F2937]">
                     Ordered Products
                   </h3>
@@ -195,8 +331,10 @@ const MyOrders = () => {
                         <p className="font-medium text-[#1F2937]">
                           {item.productName}
                         </p>
+
                         <p className="mt-1 text-[#647067]">
-                          {item.quantity} × ₹{item.unitPrice.toFixed(2)}
+                          {item.quantity} × ₹
+                          {item.unitPrice.toFixed(2)}
                           {item.unit ? ` / ${item.unit}` : ""}
                         </p>
                       </div>
@@ -213,6 +351,7 @@ const MyOrders = () => {
                     <p className="text-sm font-semibold text-[#1F2937]">
                       Delivery Address
                     </p>
+
                     <p className="mt-1 whitespace-pre-line text-sm leading-6 text-[#647067]">
                       {order.deliveryAddress}
                     </p>
@@ -222,6 +361,7 @@ const MyOrders = () => {
                     <p className="text-sm font-semibold text-[#1F2937]">
                       Payment Method
                     </p>
+
                     <p className="mt-1 text-sm text-[#647067]">
                       {order.paymentMethod === "COD"
                         ? "Cash on Delivery"
@@ -234,6 +374,7 @@ const MyOrders = () => {
                   <span className="font-semibold text-[#1F2937]">
                     Order Total
                   </span>
+
                   <span className="text-xl font-bold text-[#166534]">
                     ₹{order.totalAmount.toFixed(2)}
                   </span>
