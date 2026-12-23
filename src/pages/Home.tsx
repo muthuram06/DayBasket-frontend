@@ -34,7 +34,7 @@ const categoryImageFallbacks: Record<string, string> = {
   "beverages":
     "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=85",
   "snacks":
-    "https://images.unsplash.com/photo-1621939514649-280e2aa9f2e7?auto=format&fit=crop&w=900&q=85",
+    "https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=900&auto=format&fit=crop&q=85",
 };
 
 const getCategoryImage = (category: Category) => {
