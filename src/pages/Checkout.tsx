@@ -7,7 +7,10 @@ import {
   ArrowLeft,
   ShieldCheck,
 } from "lucide-react";
+
 import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
+
 import {
   createOrder,
   verifyPayment,
@@ -15,8 +18,8 @@ import {
 } from "../services/orderService";
 
 interface RazorpayPaymentResponse {
-  razorpay_order_id: string;
   razorpay_payment_id: string;
+  razorpay_order_id: string;
   razorpay_signature: string;
 }
 
@@ -27,15 +30,19 @@ interface RazorpayOptions {
   name: string;
   description: string;
   order_id: string;
+
   prefill?: {
     name?: string;
     email?: string;
     contact?: string;
   };
+
   theme?: {
     color: string;
   };
+
   handler: (response: RazorpayPaymentResponse) => void;
+
   modal?: {
     ondismiss?: () => void;
   };
@@ -43,6 +50,7 @@ interface RazorpayOptions {
 
 interface RazorpayInstance {
   open: () => void;
+
   on: (
     event: string,
     callback: (response: {
@@ -55,7 +63,9 @@ interface RazorpayInstance {
 
 declare global {
   interface Window {
-    Razorpay?: new (options: RazorpayOptions) => RazorpayInstance;
+    Razorpay?: new (
+      options: RazorpayOptions
+    ) => RazorpayInstance;
   }
 }
 
@@ -71,14 +81,27 @@ const loadRazorpayScript = (): Promise<boolean> => {
     );
 
     if (existingScript) {
-      existingScript.addEventListener("load", () => resolve(true));
-      existingScript.addEventListener("error", () => resolve(false));
+      existingScript.addEventListener("load", () => resolve(true), {
+        once: true,
+      });
+
+      existingScript.addEventListener("error", () => resolve(false), {
+        once: true,
+      });
+
+      // Handle a script that has already finished loading.
+      if (window.Razorpay) {
+        resolve(true);
+      }
+
       return;
     }
 
     const script = document.createElement("script");
+
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
     script.async = true;
+
     script.onload = () => resolve(true);
     script.onerror = () => resolve(false);
 
@@ -88,11 +111,14 @@ const loadRazorpayScript = (): Promise<boolean> => {
 
 const Checkout = () => {
   const { items, subtotal, clearCart } = useCart();
+  const { user } = useAuth();
+
   const navigate = useNavigate();
 
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethod>("COD");
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -111,6 +137,16 @@ const Checkout = () => {
       return;
     }
 
+    if (
+      paymentMethod === "RAZORPAY" &&
+      (!user?.fullName || !user?.email)
+    ) {
+      setError(
+        "Customer details are unavailable. Please log in again."
+      );
+      return;
+    }
+
     setIsProcessing(true);
 
     try {
@@ -123,12 +159,9 @@ const Checkout = () => {
         })),
       });
 
+      // CASH ON DELIVERY
       if (paymentMethod === "COD") {
         clearCart();
-
-        setSuccessMessage(
-          `Your order ${order.orderNumber} has been placed successfully.`
-        );
 
         navigate("/my-orders", {
           state: {
@@ -139,6 +172,7 @@ const Checkout = () => {
         return;
       }
 
+      // RAZORPAY PAYMENT
       if (!order.razorpayOrderId || !order.razorpayKeyId) {
         throw new Error(
           "Razorpay order details were not returned by the server."
@@ -155,21 +189,40 @@ const Checkout = () => {
 
       const options: RazorpayOptions = {
         key: order.razorpayKeyId,
+
         amount: Math.round(order.totalAmount * 100),
+
         currency: "INR",
+
         name: "DayBasket",
+
         description: `Payment for order ${order.orderNumber}`,
+
         order_id: order.razorpayOrderId,
+
+        // Logged-in customer information
+        prefill: {
+          name: user?.fullName ?? "",
+          email: user?.email ?? "",
+          contact: user?.phone ?? "",
+        },
+
         theme: {
           color: "#166534",
         },
 
+        // Verify payment with backend
         handler: async (paymentResponse) => {
           try {
             const verifiedOrder = await verifyPayment({
-              razorpayOrderId: paymentResponse.razorpay_order_id,
-              razorpayPaymentId: paymentResponse.razorpay_payment_id,
-              razorpaySignature: paymentResponse.razorpay_signature,
+              razorpayOrderId:
+                paymentResponse.razorpay_order_id,
+
+              razorpayPaymentId:
+                paymentResponse.razorpay_payment_id,
+
+              razorpaySignature:
+                paymentResponse.razorpay_signature,
             });
 
             clearCart();
@@ -179,7 +232,12 @@ const Checkout = () => {
                 successMessage: `Payment successful. Order ${verifiedOrder.orderNumber} is confirmed.`,
               },
             });
-          } catch {
+          } catch (verificationError) {
+            console.error(
+              "Payment verification failed:",
+              verificationError
+            );
+
             setError(
               "Payment verification failed. Please contact support with your order number: " +
                 order.orderNumber
@@ -192,6 +250,7 @@ const Checkout = () => {
         modal: {
           ondismiss: () => {
             setIsProcessing(false);
+
             setError(
               "Payment window closed. Your order is still pending payment. You can retry after checking your orders."
             );
@@ -203,8 +262,10 @@ const Checkout = () => {
 
       razorpay.on("payment.failed", (response) => {
         setIsProcessing(false);
+
         setError(
-          response.error?.description || "Payment failed. Please try again."
+          response.error?.description ||
+            "Payment failed. Please try again."
         );
       });
 
@@ -220,13 +281,19 @@ const Checkout = () => {
     }
   };
 
+  // EMPTY CART
   if (items.length === 0) {
     return (
       <div className="min-h-[60vh] bg-[#FFF9ED] px-5 py-20 text-center">
-        <ShoppingBasket size={48} className="mx-auto text-[#166534]" />
+        <ShoppingBasket
+          size={48}
+          className="mx-auto text-[#166534]"
+        />
+
         <h2 className="mt-5 text-2xl font-bold text-[#1F2937]">
           Your cart is empty
         </h2>
+
         <Link
           to="/products"
           className="mt-6 inline-block rounded-xl bg-[#166534] px-6 py-3 font-semibold text-white hover:bg-[#14532D]"
@@ -251,16 +318,19 @@ const Checkout = () => {
         <h1 className="mt-5 text-3xl font-bold text-[#1F2937]">
           Checkout
         </h1>
+
         <p className="mt-2 text-sm text-[#647067]">
           Almost there! Complete your delivery and payment details.
         </p>
 
         <div className="mt-8 grid items-start gap-8 md:grid-cols-2">
+          {/* DELIVERY AND PAYMENT DETAILS */}
           <section className="rounded-2xl border border-[#E8DFC9] bg-white p-6 shadow-sm">
             <div className="flex items-center gap-3">
               <div className="rounded-xl bg-[#E8F2DF] p-2 text-[#166534]">
                 <MapPin size={21} />
               </div>
+
               <h2 className="text-xl font-bold text-[#1F2937]">
                 Delivery Details
               </h2>
@@ -276,7 +346,9 @@ const Checkout = () => {
             <textarea
               id="deliveryAddress"
               value={deliveryAddress}
-              onChange={(event) => setDeliveryAddress(event.target.value)}
+              onChange={(event) =>
+                setDeliveryAddress(event.target.value)
+              }
               placeholder="Enter house number, street, area, city, state and pincode"
               rows={5}
               maxLength={1000}
@@ -291,6 +363,7 @@ const Checkout = () => {
               <div className="rounded-xl bg-[#E8F2DF] p-2 text-[#166534]">
                 <CreditCard size={21} />
               </div>
+
               <h2 className="text-xl font-bold text-[#1F2937]">
                 Payment Method
               </h2>
@@ -306,10 +379,12 @@ const Checkout = () => {
                   onChange={() => setPaymentMethod("COD")}
                   className="mt-1 accent-[#166534]"
                 />
+
                 <div>
                   <p className="font-semibold text-[#1F2937]">
                     Cash on Delivery
                   </p>
+
                   <p className="mt-1 text-sm text-[#647067]">
                     Pay when your order arrives.
                   </p>
@@ -325,18 +400,45 @@ const Checkout = () => {
                   onChange={() => setPaymentMethod("RAZORPAY")}
                   className="mt-1 accent-[#166534]"
                 />
+
                 <div>
                   <p className="font-semibold text-[#1F2937]">
                     Pay Online
                   </p>
+
                   <p className="mt-1 text-sm text-[#647067]">
                     UPI, cards and other supported methods via Razorpay.
                   </p>
                 </div>
               </label>
             </div>
+
+            {user && paymentMethod === "RAZORPAY" && (
+              <div className="mt-5 rounded-xl border border-[#E8DFC9] bg-[#FFFDF8] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#647067]">
+                  Payment contact details
+                </p>
+
+                <p className="mt-2 text-sm font-medium text-[#1F2937]">
+                  {user.fullName}
+                </p>
+
+                <p className="mt-1 text-sm text-[#647067]">
+                  {user.email}
+                </p>
+
+                <p className="mt-1 text-sm text-[#647067]">
+                  {user.phone || "Phone number not provided"}
+                </p>
+
+                <p className="mt-2 text-xs text-[#647067]">
+                  These details will be prefilled in Razorpay Checkout.
+                </p>
+              </div>
+            )}
           </section>
 
+          {/* ORDER SUMMARY */}
           <section className="h-fit rounded-2xl border border-[#E8DFC9] bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-[#1F2937]">
               Order Summary
@@ -351,6 +453,7 @@ const Checkout = () => {
                   <span className="text-[#647067]">
                     {item.product.name} × {item.quantity}
                   </span>
+
                   <span className="font-semibold text-[#1F2937]">
                     ₹
                     {(
@@ -362,7 +465,10 @@ const Checkout = () => {
             </div>
 
             <div className="mt-6 flex justify-between text-xl font-bold">
-              <span className="text-[#1F2937]">Estimated Total</span>
+              <span className="text-[#1F2937]">
+                Estimated Total
+              </span>
+
               <span className="text-[#166534]">
                 ₹{subtotal.toFixed(2)}
               </span>
