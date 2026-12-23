@@ -237,6 +237,7 @@ export const AuthProvider = ({
       userId: data.userId,
       fullName: data.fullName,
       email: data.email,
+      phone: data.phone,
       role: data.role,
     };
 

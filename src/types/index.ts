@@ -1,10 +1,10 @@
-
 export interface AuthResponse {
   token: string;
   tokenType: string;
   userId: number;
   fullName: string;
   email: string;
+  phone: string | null;
   role: string;
 }
 
@@ -60,6 +60,7 @@ export interface User {
   userId: number;
   fullName: string;
   email: string;
+  phone: string | null;
   role: string;
 }
 
