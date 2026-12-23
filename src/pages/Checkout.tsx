@@ -204,7 +204,6 @@ const Checkout = () => {
         prefill: {
           name: user?.fullName ?? "",
           email: user?.email ?? "",
-          contact: user?.phone ?? "",
         },
 
         theme: {
