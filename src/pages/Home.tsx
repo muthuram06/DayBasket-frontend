@@ -17,9 +17,9 @@ import {
 } from "lucide-react";
 
 const categoryImageFallbacks: Record<string, string> = {
-  fruits:
+  "fruits":
     "https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=900&auto=format&fit=crop&q=85",
-  vegetables:
+  "vegetables":
     "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=900&auto=format&fit=crop&q=85",
   "dairy-eggs":
     "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=900&auto=format&fit=crop&q=85",
@@ -29,8 +29,12 @@ const categoryImageFallbacks: Record<string, string> = {
     "https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=900&q=85",
   "fish-seafood":
     "https://images.unsplash.com/photo-1510130387422-82bed34b37e9?auto=format&fit=crop&w=900&q=85",
-  bakery:
+  "bakery":
     "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85",
+  "beverages":
+    "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=85",
+  "snacks":
+    "https://images.unsplash.com/photo-1621939514649-280e2aa9f2e7?auto=format&fit=crop&w=900&q=85",
 };
 
 const getCategoryImage = (category: Category) => {
